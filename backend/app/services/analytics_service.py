@@ -1,6 +1,7 @@
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.domain import Module
 
 from app.models.domain import Anomaly, TelemetryRecord, TestSession
 
@@ -64,4 +65,56 @@ async def compare_two_sessions(db: AsyncSession, session_a_id: int, session_b_id
             "avg_pressure_diff": _diff(a["pressure_hpa"]["avg"], b["pressure_hpa"]["avg"]),
             "anomalies_diff": b["anomalies_count"] - a["anomalies_count"],
         },
+    }
+
+
+async def evaluate_module_maintenance(db: AsyncSession, module_id: int) -> dict:
+    module = await db.get(Module, module_id)
+    if not module:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Вимірювальний модуль з ID={module_id} не знайдено.",
+        )
+
+    sessions_count = (
+        await db.execute(select(func.count(TestSession.id)).where(TestSession.module_id == module_id))
+    ).scalar_one()
+    records_count = (
+        await db.execute(select(func.count(TelemetryRecord.id)).where(TelemetryRecord.module_id == module_id))
+    ).scalar_one()
+
+    warn_stmt = (
+        select(func.count(Anomaly.id))
+        .join(TestSession, Anomaly.session_id == TestSession.id)
+        .where(TestSession.module_id == module_id, Anomaly.severity == "warning")
+    )
+    crit_stmt = (
+        select(func.count(Anomaly.id))
+        .join(TestSession, Anomaly.session_id == TestSession.id)
+        .where(TestSession.module_id == module_id, Anomaly.severity == "critical")
+    )
+    warning_anomalies = (await db.execute(warn_stmt)).scalar_one()
+    critical_anomalies = (await db.execute(crit_stmt)).scalar_one()
+
+    # Формула індексу зносу: кожне попередження = 1.5%, критична аномалія = 5.0%, кожні 100 вимірів = 0.5%
+    raw_wear = (warning_anomalies * 1.5) + (critical_anomalies * 5.0) + (records_count * 0.005)
+    wear_index = min(round(raw_wear, 2), 100.0)
+    needs_maintenance = wear_index >= 70.0 or critical_anomalies >= 5
+
+    note = (
+        "Рекомендовано позапланове ТО: перевірка герметичності корпусу та калібрування сенсора BME280."
+        if needs_maintenance
+        else "Стан модуля в межах норми, планове обслуговування за регламентом."
+    )
+
+    return {
+        "module_id": module.id,
+        "serial_number": module.serial_number,
+        "total_sessions": sessions_count,
+        "total_records": records_count,
+        "warning_anomalies": warning_anomalies,
+        "critical_anomalies": critical_anomalies,
+        "wear_index_percent": wear_index,
+        "maintenance_recommended": needs_maintenance,
+        "recommendation_note": note,
     }

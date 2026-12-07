@@ -38,7 +38,7 @@ class UserOut(BaseModel):
         from_attributes = True
 
 
-# --- Modules & Passports ---
+# Modules & Passports
 class PassportUpsert(BaseModel):
     min_temp: Decimal
     max_temp: Decimal
@@ -96,7 +96,7 @@ class ApiKeyOut(BaseModel):
         from_attributes = True
 
 
-# --- Condition Types & Observation Profiles ---
+# Condition Types & Observation Profiles
 class ConditionTypeCreate(BaseModel):
     code: str = Field(max_length=50)
     name: str = Field(max_length=150)
@@ -125,7 +125,7 @@ class ProfileOut(ProfileCreate):
         from_attributes = True
 
 
-# --- Test Sessions ---
+# Test Sessions
 class SessionCreate(BaseModel):
     module_id: int
     profile_id: int
@@ -148,7 +148,7 @@ class SessionOut(BaseModel):
         from_attributes = True
 
 
-# --- Telemetry & Anomalies ---
+# Telemetry & Anomalies
 class TelemetryPacketIn(BaseModel):
     packet_id: str = Field(max_length=64)
     recorded_at: datetime
@@ -200,7 +200,7 @@ class TelemetryOut(BaseModel):
         from_attributes = True
 
 
-# --- LLM Diagnostics & Audit ---
+# LLM Diagnostics & Audit
 class DiagnosticRequest(BaseModel):
     anomaly_id: int | None = None
 
@@ -235,3 +235,44 @@ class AuditLogOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# System Administration & Monitoring
+class SystemSettingOut(BaseModel):
+    key: str
+    value: str
+    value_type: str
+    description: str | None = None
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class SystemSettingUpdate(BaseModel):
+    value: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+
+
+class SystemMonitoringOut(BaseModel):
+    database_status: str
+    total_users: int
+    active_users: int
+    modules_by_status: dict[str, int]
+    active_sessions_count: int
+    telemetry_records_24h: int
+    total_anomalies: int
+    critical_anomalies_24h: int
+    server_time_utc: datetime
+
+
+class ModuleWearEstimateOut(BaseModel):
+    module_id: int
+    serial_number: str
+    total_sessions: int
+    total_records: int
+    warning_anomalies: int
+    critical_anomalies: int
+    wear_index_percent: float
+    maintenance_recommended: bool
+    recommendation_note: str

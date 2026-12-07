@@ -1,6 +1,8 @@
 import jwt
 import pytest
 from pydantic import ValidationError
+from decimal import Decimal
+from app.services.telemetry_service import calculate_dew_point
 
 from app.core.config import settings
 from app.core.security import (
@@ -62,3 +64,11 @@ def test_passport_validation_rejects_invalid_humidity_bounds():
 def test_telemetry_batch_rejects_empty_packets():
     with pytest.raises(ValidationError):
         TelemetryBatchIn(packets=[])
+
+
+def test_calculate_dew_point():
+    dp_humid = calculate_dew_point(Decimal("20.00"), Decimal("95.00"))
+    assert Decimal("19.00") <= dp_humid <= Decimal("19.30")
+
+    dp_dry = calculate_dew_point(Decimal("25.00"), Decimal("40.00"))
+    assert Decimal("10.00") <= dp_dry <= Decimal("11.00")
