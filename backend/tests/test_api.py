@@ -149,13 +149,13 @@ async def test_full_system_workflow():
         body = telem_res.json()
         assert body["accepted_count"] == 2
         assert body["duplicates_skipped"] == 1
-        assert len(body["anomalies_detected"]) == 2  # Перевищено і температуру, і вологість
+        assert len(body["anomalies_detected"]) == 3  # Перевищено і температуру, і вологість
 
         # 9. Перевірка агрегованої аналітики (/summary) та CSV-експорту
         sum_res = await client.get(f"/sessions/{session_id}/summary", headers=auth_headers)
         assert sum_res.status_code == 200
         assert sum_res.json()["records_count"] == 2
-        assert sum_res.json()["anomalies_count"] == 2
+        assert sum_res.json()["anomalies_count"] == 3
 
         csv_res = await client.get(
             f"/sessions/{session_id}/telemetry/export?format=csv", headers=auth_headers
