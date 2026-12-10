@@ -51,7 +51,7 @@ async def process_telemetry_batch(
     detected_anomalies: list[Anomaly] = []
 
     for pkt in packets:
-        # Перевірка на дублікат (packet_id або recorded_at для цього модуля)
+        # Перевірка на дублікат
         dup_stmt = select(TelemetryRecord.id).where(
             TelemetryRecord.module_id == module.id,
             (TelemetryRecord.packet_id == pkt.packet_id)

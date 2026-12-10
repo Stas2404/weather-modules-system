@@ -103,7 +103,7 @@ async def generate_diagnostic_report(
                 contents=prompt,
                 config={"response_mime_type": "application/json"},
             ),
-            timeout=10.0,
+            timeout=45.0,
         )
         parsed = json.loads(response.text)
         report = AIDiagnosticReport(
