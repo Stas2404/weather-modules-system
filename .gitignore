@@ -18,3 +18,6 @@ Thumbs.db
 
 # Pytest & Alembic cache
 .pytest_cache/
+
+# IOT
+iot/.pio/
